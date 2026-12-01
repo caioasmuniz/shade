@@ -34,20 +34,20 @@ in
   };
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
-      (lib.mkIf cfg.shell.enable {
-        environment.systemPackages = [
-          pkg
-          pkgs.adwaita-icon-theme
-        ];
-        security.pam.services.astal-auth = {};
-        programs.hyprland.settings.exec-once = [ "uwsm-app -t service -- shade-shell" ];
-      })
-      (lib.mkIf cfg.shell.blur.enable {
-        programs.hyprland.extraConfig = ''
-          layerrule=  blur on, match:namespace gtk4-layer-shell
-          layerrule= ignore_alpha 0, match:namespace gtk4-layer-shell
-        '';
-      })
+      # (lib.mkIf cfg.shell.enable {
+        # environment.systemPackages = [
+          # pkg
+          # pkgs.adwaita-icon-theme
+        # ];
+        # security.pam.services.astal-auth = {};
+        # programs.hyprland.settings.exec-once = [ "uwsm-app -t service -- shade-shell" ];
+      # })
+      # (lib.mkIf cfg.shell.blur.enable {
+        # programs.hyprland.extraConfig = ''
+          # layerrule=  blur on, match:namespace gtk4-layer-shell
+          # layerrule= ignore_alpha 0, match:namespace gtk4-layer-shell
+        # '';
+      # })
     ]
   );
 }
