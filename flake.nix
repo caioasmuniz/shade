@@ -4,7 +4,10 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
     astal.url = "github:aylur/astal";
-    hyprland.url = "github:hyprwm/Hyprland";
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -81,6 +84,8 @@
 
       nixosModules.default = import ./nix/module.nix inputs;
 
+      homeModules.default = ./nix/home.nix;
+
       devShells.${system} = import ./nix/devshell.nix {
         inherit
           pkgs
@@ -91,9 +96,11 @@
       };
       nixosConfigurations.vm = nixpkgs.lib.nixosSystem {
         inherit system;
+        specialArgs = { inherit inputs; };
         modules = [
           ./nix/vm.nix
           self.nixosModules.default
+          inputs.home-manager.nixosModules.home-manager
         ];
       };
     };

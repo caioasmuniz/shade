@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  pkgs,
+  lib,
+  inputs,
+  ...
+}:
 {
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
@@ -26,7 +31,7 @@
     cores = 3;
   };
 
-  environment.systemPackages = with pkgs;[
+  environment.systemPackages = with pkgs; [
     firefox
     moonlight-qt
     ghostty
@@ -34,11 +39,14 @@
   ];
 
   programs.shade.enable = true;
-  programs.shade.hyprland.settings = {
-    bind = [
-      "SUPERSHIFT,Return,exec,${lib.getExe pkgs.uwsm} app -- ghostty"
-      "SUPERSHIFT,B,exec,${lib.getExe pkgs.uwsm} app -- firefox"
-    ];
+
+  home-manager = {
+    useGlobalPkgs = true;
+    useUserPackages = true;
+    users.test = {
+      imports = [ inputs.self.homeModules.default ];
+      home.stateVersion = "25.05";
+    };
   };
 
   system.stateVersion = "25.05";
