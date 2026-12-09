@@ -1,24 +1,26 @@
 import { createState } from "gnim"
-import applauncher from "./applauncher"
-import bar from "./bar"
+import Applauncher from "./applauncher"
+import Bar from "./bar"
 import { LockScreen } from "./lockscreen"
-import notifications from "./notifications"
-import osd from "./osd"
-import quicksettings from "./quicksettings"
-import settings from "./settings"
+import Notifications from "./notifications"
+import Osd from "./osd"
+import Quicksettings from "./quicksettings"
+import SettingsWindow from "./settings"
 import { Wallpaper } from "./wallpaper"
 
 export const [launcherOpen, setLauncherOpen] = createState(false)
 export const [qsOpen, setQsOpen] = createState(false)
 export const [screenlocked, setScreelocked] = createState(false)
 
-export const widgets = () => {
-  Wallpaper()
-  bar()
-  osd()
-  applauncher()
-  notifications()
-  quicksettings()
-  LockScreen()
-  settings()
-}
+export const Widgets = () => (
+  <>
+    <Wallpaper />
+    <Bar />
+    <Osd />
+    <Applauncher />
+    <Notifications />
+    <Quicksettings />
+    <LockScreen />
+    <SettingsWindow />
+  </>
+)

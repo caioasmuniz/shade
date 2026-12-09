@@ -15,11 +15,10 @@ export const requestHandler =
           app.bar.forEach(bar => bar.visible = !bar.visible)
           break
         case "applauncher":
-          setLauncherOpen(!launcherOpen.get())
+          setLauncherOpen(!launcherOpen.peek())
           break
         case "quicksettings":
-          setQsOpen(!qsOpen.get())
+          setQsOpen(!qsOpen.peek())
           break
       }
-    cmd.done()
   }
