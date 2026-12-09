@@ -27,7 +27,7 @@ pkgs.stdenv.mkDerivation {
     pnpmDeps = pkgs.fetchPnpmDeps {
       inherit pname version src;
       fetcherVersion = 4;
-      hash = "sha256-uzZJPiowUuavsEyCyBjmeCSh2q6HGL4OnofNZm0LzyQ=";
+      hash = "sha256-tfUg2wOYxizzuc9ha/ZqHdvoNyRwLVvNrSl+BtTUZ40=";
     };
 
     installPhase = ''

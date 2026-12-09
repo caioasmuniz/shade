@@ -60,7 +60,6 @@
           gtk4
           gtk4-layer-shell
           gjs
-          esbuild
           nodejs
         ]
         ++ astalPackages;
