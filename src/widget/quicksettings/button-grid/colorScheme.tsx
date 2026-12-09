@@ -1,6 +1,6 @@
 import Adw from "gi://Adw?version=1";
 import Gtk from "gi://Gtk?version=4.0";
-import { createBinding } from "gnim"
+import { bind } from "gnim"
 import { ColorScheme, DarkModes } from "#/lib/colorScheme";
 
 
@@ -8,7 +8,7 @@ export default () => {
   const colorScheme = ColorScheme.get_default()
 
   return <Adw.SplitButton
-    cssClasses={["raised"]}
+    class={["raised"]}
     widthRequest={150}
     onClicked={() => {
       if (colorScheme.colorScheme === DarkModes.LIGHT)
@@ -21,9 +21,9 @@ export default () => {
         colorScheme.colorScheme = DarkModes.LIGHT
     }}
     popover={
-      <Gtk.Popover cssClasses={[]}>
+      <Gtk.Popover class={[]}>
         <Gtk.Box
-          cssClasses={["linked"]}
+          class={["linked"]}
           orientation={Gtk.Orientation.VERTICAL}>
           <Gtk.Button onClicked={() =>
             colorScheme.colorScheme = DarkModes.AUTO}>
@@ -47,8 +47,8 @@ export default () => {
       </Gtk.Popover> as Gtk.Popover}
   >
     <Adw.ButtonContent
-      iconName={createBinding(colorScheme, "iconName")}
-      label={createBinding(colorScheme, "colorScheme")
+      iconName={bind(colorScheme, "icon-name")}
+      label={bind(colorScheme, "color-scheme")
         .as(c => {
           if (c === DarkModes.AUTO)
             return "Auto"

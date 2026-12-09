@@ -3,7 +3,7 @@ import { useSettings } from "#/lib/settings";
 import AstalIO from "gi://AstalIO?version=0.1";
 import Tray from "gi://AstalTray";
 import Gtk from "gi://Gtk?version=4.0";
-import { Accessor, createBinding, For } from "gnim";
+import { Accessor, bind, For } from "gnim";
 import { setQsOpen } from "..";
 import { setScreelocked } from "..";
 
@@ -13,7 +13,7 @@ export const TrayBox = () => {
 
   const LockButton = () => (
     <Gtk.Button
-      cssClasses={["circular"]}
+      class={["circular"]}
       onClicked={() => {
         setScreelocked(true)
       }}
@@ -24,9 +24,10 @@ export const TrayBox = () => {
 
   const PowerButton = () => (
     <Gtk.Button
-      cssClasses={["circular", "destructive-action"]}
+      class={["circular", "destructive-action"]}
       onClicked={() => {
-        AstalIO.Process.exec_asyncv(["bash", "-c", "systemctl poweroff"]);
+        AstalIO.Process.exec_asyncv(
+          ["bash", "-c", "systemctl poweroff"], null);
       }}
     >
       <Gtk.Image iconName={"system-shutdown-symbolic"} />
@@ -36,20 +37,19 @@ export const TrayBox = () => {
   const RotateButton = () => {
     const barCfg = useSettings().bar
     return <Gtk.Button
-      cssClasses={["circular"]}
+      class={["circular"]}
       onClicked={() => {
-        if ((barCfg.position as Accessor<any>).get() > 8)
+        if (barCfg.position.peek() > 8)
           barCfg.setPosition(2)
         else
-          barCfg.setPosition(
-            (barCfg.position as Accessor<any>).get() * 2)
+          barCfg.setPosition(barCfg.position.peek() * 2)
       }}>
       <Gtk.Image iconName={"object-rotate-right-symbolic"} />
     </Gtk.Button>
   }
 
   const SettingsButton = () => <Gtk.Button
-    cssClasses={["circular"]}
+    class={["circular"]}
     onClicked={() => {
       app.settings.visible = true;
       setQsOpen(false);
@@ -60,18 +60,17 @@ export const TrayBox = () => {
   return <Gtk.FlowBox
     rowSpacing={4}
     columnSpacing={4}>
-    <For each={createBinding(tray, "items")}>
+    <For each={bind(tray, "items")}>
       {((item: Tray.TrayItem) =>
         <Gtk.MenuButton
-          cssClasses={["circular"]}
-          $={self => {
+          class={["circular"]}
+          ref={self => {
             self.insert_action_group("dbusmenu", item.actionGroup)
           }}
-          tooltipMarkup={createBinding(item, "tooltipMarkup")}
+          tooltipMarkup={bind(item, "tooltip-markup")}
           popover={undefined}
           //actionGroup={bind(item, "actionGroup").as(ag => ["dbusmenu", ag])}
-          menuModel={item.menuModel}
-          tooltip_markup={createBinding(item, "tooltip_markup")}>
+          menuModel={item.menuModel}>
           <Gtk.Image gicon={item.gicon} />
         </Gtk.MenuButton>
       )}

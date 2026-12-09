@@ -3,7 +3,7 @@ import GLib from "gi://GLib"
 
 export const Calendar = () =>
   <Gtk.Calendar
-    cssClasses={["card"]}
+    class={["card"]}
   />
 
 export const CalendarIcon = () =>
@@ -18,12 +18,12 @@ export const CalendarIcon = () =>
     <Gtk.Box orientation={Gtk.Orientation.VERTICAL}>
       <Gtk.Label
         label={GLib.DateTime
-          .new_now_local()
+          .new_now_local()!
           .format("%A") ?? ""}
       />
       <Gtk.Label
         label={GLib.DateTime
-          .new_now_local()
+          .new_now_local()!
           .format("%x") ?? ""}
       />
     </Gtk.Box>

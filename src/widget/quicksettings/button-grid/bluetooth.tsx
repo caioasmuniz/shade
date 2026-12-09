@@ -1,16 +1,16 @@
 import AstalBluetooth from "gi://AstalBluetooth"
 import Adw from "gi://Adw?version=1"
 import Gtk from "gi://Gtk?version=4.0"
-import { createBinding, For } from "gnim"
+import { bind, For } from "gnim"
 
 const bluetooth = AstalBluetooth.get_default()
 
 export default () => <Adw.SplitButton
-  visible={createBinding(bluetooth, "adapters")
+  visible={bind(bluetooth, "adapters")
     .as(a => a.length > 0)}
-  cssClasses={["raised"]}
+  class={["raised"]}
   widthRequest={150}
-  $={self => {
+  ref={self => {
     self.connect("clicked", () => {
       bluetooth.adapter.powered = !bluetooth.adapter.powered
     })
@@ -19,10 +19,10 @@ export default () => <Adw.SplitButton
     })
   }}
   popover={
-    <Gtk.Popover cssClasses={[]}>
-      <Gtk.Box cssClasses={["linked"]}
+    <Gtk.Popover class={[]}>
+      <Gtk.Box class={["linked"]}
         orientation={Gtk.Orientation.VERTICAL}>
-        <For each={createBinding(bluetooth, "devices")}>
+        <For each={bind(bluetooth, "devices")}>
           {(device: AstalBluetooth.Device) => (
             <Gtk.Button onClicked={() => device.connected ? device.disconnect_device((_, res) => {
               try {
@@ -38,7 +38,7 @@ export default () => <Adw.SplitButton
               }
             })}>
               <Adw.ButtonContent
-                cssClasses={createBinding(device, 'connected')
+                class={bind(device, 'connected')
                   .as(connected => connected ? ["connected"] : [])}
                 iconName={device.icon}
                 label={device.name} />
@@ -48,11 +48,11 @@ export default () => <Adw.SplitButton
       </Gtk.Box>
     </ Gtk.Popover> as Gtk.Popover}>
   <Adw.ButtonContent
-    iconName={createBinding(bluetooth, "isPowered")
+    iconName={bind(bluetooth, "is-powered")
       .as(isPowered => isPowered ?
         "bluetooth-symbolic" :
         "bluetooth-disabled-symbolic"
       )}
-    label={createBinding(bluetooth, "isPowered")
+    label={bind(bluetooth, "is-powered")
       .as(isPowered => isPowered ? "Bluetooth" : "Bluetooth Off")} />
 </Adw.SplitButton>

@@ -11,9 +11,9 @@ export const Expander = () => {
 
   const Heading = () => <Gtk.ToggleButton
     onClicked={() =>
-      setVisible(!visible.get())}
+      setVisible(!visible.peek())}
     active={visible}
-    cssClasses={["flat"]}>
+    class={["flat"]}>
     <Gtk.Box>
       <Adw.WrapBox
         halign={Gtk.Align.CENTER}

@@ -1,17 +1,17 @@
 import Inhibit from "#/lib/inhibit";
 import Adw from "gi://Adw?version=1";
 import Gtk from "gi://Gtk?version=4.0";
-import { createBinding } from "gnim";
+import { bind } from "gnim";
 
 export default () => {
   const inhibit = Inhibit.get_default()
   return <Adw.SplitButton
-    cssClasses={createBinding(inhibit, "idle")
+    class={bind(inhibit, "idle")
       .as(idle => idle ? ["suggested-action", "warning"] : [])}
     popover={
-      <Gtk.Popover cssClasses={[]}>
+      <Gtk.Popover class={[]}>
         <Gtk.Box
-          cssClasses={["linked"]}
+          class={["linked"]}
           orientation={Gtk.Orientation.VERTICAL}>
           <Gtk.Button onClicked={() =>
             inhibit.idle = true}>
@@ -28,16 +28,16 @@ export default () => {
         </Gtk.Box>
       </Gtk.Popover> as Gtk.Popover}
     widthRequest={150}
-    $={self =>
+    ref={self =>
       self.connect("clicked", () => {
         inhibit.idle = !inhibit.idle
       })}>
     <Adw.ButtonContent
-      iconName={createBinding(inhibit, "idle")
+      iconName={bind(inhibit, "idle")
         .as(idle => idle ?
           "radio-checked-symbolic" :
           "radio-symbolic")}
-      label={createBinding(inhibit, "idle")
+      label={bind(inhibit, "idle")
         .as(idle => idle ?
           "Caffeinated on" :
           "Caffeinated off")} />

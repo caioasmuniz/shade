@@ -2,7 +2,7 @@ import Astal from "gi://Astal?version=4.0";
 import Mpris from "gi://AstalMpris";
 import Apps from "gi://AstalApps"
 import Gtk from "gi://Gtk?version=4.0";
-import { For, createBinding } from "gnim";
+import { For, bind } from "gnim";
 import Adw from "gi://Adw?version=1";
 
 const mpris = Mpris.get_default();
@@ -21,20 +21,20 @@ const PlayerApp = ({ player }: { player: Mpris.Player }) =>
     halign={Gtk.Align.CENTER}
     spacing={4}>
     <Gtk.Image
-      cssClasses={["icon"]}
+      class={["icon"]}
       hexpand
-      tooltipText={createBinding(player, "identity")
+      tooltipText={bind(player, "identity")
         .as(id => id || "")}
-      iconName={createBinding(player, "entry")
+      iconName={bind(player, "entry")
         .as(entry => apps.exact_query(entry)[0]!.iconName)} />
-    <Gtk.Label label={createBinding(player, "identity")
+    <Gtk.Label label={bind(player, "identity")
       .as(id => id || "")} />
   </Gtk.Box>
 
 const CoverArt = ({ player }: { player: Mpris.Player }) =>
   <Gtk.Image
-    file={createBinding(player, "coverArt")}
-    cssClasses={["thumbnail"]}
+    file={bind(player, "cover-art")}
+    class={["thumbnail"]}
     hexpand
   />
 
@@ -45,20 +45,20 @@ const TitleArtist = ({ player }: { player: Mpris.Player }) =>
     <Gtk.Label
       wrap
       maxWidthChars={10}
-      cssClasses={["heading"]}
-      label={createBinding(player, "title")}
+      class={["heading"]}
+      label={bind(player, "title")}
     />
     <Gtk.Label
-      cssClasses={["artist"]}
-      label={createBinding(player, "artist")} />
+      class={["artist"]}
+      label={bind(player, "artist")} />
   </Gtk.Box>
 
-const PlaybackButtons = ({ player }: { player: Mpris.Player }) =>
-  <Gtk.Box>
+const PlaybackButtons = ({ player, slot }: { player: Mpris.Player, slot?: string }) =>
+  <Gtk.Box slot={slot}>
     <Gtk.Button
       onClicked={() => player.previous()}
       visible={player.canGoPrevious}>
-      <Gtk.Image iconName={"media-skip-backwiconNameard-symbolic"} />
+      <Gtk.Image iconName={"media-skip-backward-symbolic"} />
     </Gtk.Button>
 
     <Gtk.Button
@@ -66,7 +66,7 @@ const PlaybackButtons = ({ player }: { player: Mpris.Player }) =>
         player.playbackStatus === Mpris.PlaybackStatus.PAUSED
           ? player.play() : player.pause()}>
       <Gtk.Image
-        iconName={createBinding(player, "playbackStatus")
+        iconName={bind(player, "playback-status")
           .as(s => s === Mpris.PlaybackStatus.PLAYING
             ? "media-playback-pause-symbolic"
             : "media-playback-start-symbolic")} />
@@ -81,37 +81,37 @@ const PlaybackButtons = ({ player }: { player: Mpris.Player }) =>
 const PlaybackStatus = ({ player }: { player: Mpris.Player }) =>
   <Gtk.Box orientation={Gtk.Orientation.VERTICAL}>
     <Astal.Slider
-      cssClasses={["position"]}
+      class={["position"]}
       drawValue={false}
       onNotifyValue={({ value }) =>
         player.position = value}
       min={0}
-      max={createBinding(player, "length")}
-      visible={createBinding(player, "canSeek")}
-      value={createBinding(player, "position")} />
+      max={bind(player, "length")}
+      visible={bind(player, "can-seek")}
+      value={bind(player, "position")} />
     <Gtk.CenterBox>
-      <Gtk.Label $type="start"
-        label={createBinding(player, "position")
+      <Gtk.Label slot="start"
+        label={bind(player, "position")
           .as(lengthStr)} />
-      <PlaybackButtons $type="center" player={player} />
-      <Gtk.Label $type="end"
-        label={createBinding(player, "length")
+      <PlaybackButtons slot="center" player={player} />
+      <Gtk.Label slot="end"
+        label={bind(player, "length")
           .as(lengthStr)} />
     </Gtk.CenterBox>
   </Gtk.Box>
 
 export const MediaIcon = () =>
   <Gtk.Box spacing={4}
-    visible={createBinding(mpris, "players")
+    visible={bind(mpris, "players")
       .as(p => p.length > 0)}>
     <Gtk.Image
       iconName={"media-playback-start-symbolic"}
       pixelSize={20}
     />
     <Adw.WindowTitle
-      title={createBinding(mpris, "players")
+      title={bind(mpris, "players")
         .as(p => p[0] ? p[0].title : "")}
-      subtitle={createBinding(mpris, "players")
+      subtitle={bind(mpris, "players")
         .as(p => p[0] ? p[0].identity : "")}
     />
   </Gtk.Box>
@@ -119,12 +119,12 @@ export const MediaIcon = () =>
 export const Media = () => <Gtk.Box
   orientation={Gtk.Orientation.VERTICAL}
   spacing={4}
-  visible={createBinding(mpris, "players")
+  visible={bind(mpris, "players")
     .as(p => p.length > 0)}>
-  <For each={createBinding(mpris, "players")}>
+  <For each={bind(mpris, "players")}>
     {(player: Mpris.Player) =>
       <Gtk.Box
-        cssClasses={["card"]}
+        class={["card"]}
         orientation={Gtk.Orientation.VERTICAL}
         hexpand>
         <PlayerApp player={player} />

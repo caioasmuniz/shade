@@ -2,7 +2,7 @@ import Adw from "gi://Adw?version=1";
 import Notifd from "gi://AstalNotifd";
 import Gtk from "gi://Gtk?version=4.0";
 import Gdk from "gi://Gdk?version=4.0";
-import { createBinding, createState, For } from "gnim";
+import { bind, createState, For } from "gnim";
 import Notification from "../common/notification";
 
 export const NotificationList = () => {
@@ -10,10 +10,10 @@ export const NotificationList = () => {
   const Header = () => {
     const DNDButton = () => <Gtk.ToggleButton
       onClicked={self => notifd.dontDisturb = self.active}
-      active={createBinding(notifd, "dontDisturb")}
+      active={bind(notifd, "dont-disturb")}
       cursor={Gdk.Cursor.new_from_name("pointer", null)}
       iconName={"notifications-disabled-symbolic"}
-      cssClasses={createBinding(notifd, "dontDisturb")
+      class={bind(notifd, "dont-disturb")
         .as(d => d ? ["suggested-action", "warning"] : ["flat"])}
     />
 
@@ -28,10 +28,10 @@ export const NotificationList = () => {
     </Gtk.Button >
 
     return <Gtk.Box
-      cssClasses={["toolbar"]}>
+      class={["toolbar"]}>
       <Gtk.Label
         label={"Notifications"}
-        cssClasses={["title-1"]}
+        class={["title-1"]}
         hexpand
       />
       <ClearAllButton />
@@ -44,17 +44,17 @@ export const NotificationList = () => {
     const [visible, setVisible] = createState(false)
 
     const Heading = () => <Gtk.Box
-      cssClasses={["toolbar"]}>
+      class={["toolbar"]}>
       <Gtk.ToggleButton
         onClicked={() =>
-          setVisible(!visible.get())}
+          setVisible(!visible.peek())}
         active={visible}
-        cssClasses={["flat"]}>
+        class={["flat"]}>
         <Gtk.Box>
           <Gtk.Image
             iconName={notifications[0].appIcon} />
           <Gtk.Label
-            label={notifications[0].appName}
+            label={notifications[0].appName ?? ""}
             hexpand />
           <Gtk.Image
             iconName={visible.as(v =>
@@ -93,13 +93,13 @@ export const NotificationList = () => {
 
   return <Gtk.Box
     orientation={Gtk.Orientation.VERTICAL}
-    cssClasses={["notif-list"]}
+    class={["notif-list"]}
     spacing={4}>
     <Header />
     <Gtk.Box
       orientation={Gtk.Orientation.VERTICAL}
       spacing={6}>
-      <For each={createBinding(notifd, "notifications").as(n => n
+      <For each={bind(notifd, "notifications").as(n => n
         .sort((a, b) => b.time - a.time)
         .reduce((res, notif) => {
           const i = res.findIndex(n =>
@@ -120,10 +120,10 @@ export const NotificationList = () => {
         }
       </For>
       <Adw.StatusPage
-        visible={createBinding(notifd, "notifications")
+        visible={bind(notifd, "notifications")
           .as(n => n.length < 1)}
         vexpand
-        cssClasses={["compact"]}
+        class={["compact"]}
         title={"No new Notifications"}
         description={"You're up-to-date"}
         iconName={"user-offline-symbolic"} />

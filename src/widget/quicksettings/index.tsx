@@ -1,7 +1,7 @@
 import Hyprland from "gi://AstalHyprland"
 import Astal from "gi://Astal?version=4.0";
 import Gtk from "gi://Gtk?version=4.0";
-import { createBinding } from "gnim";
+import { bind } from "gnim";
 import { app } from "#/App";
 import { useSettings } from "../../lib/settings";
 import { NotificationList } from "./notificationList";
@@ -18,24 +18,24 @@ export default () => {
   const { TOP, BOTTOM, LEFT, RIGHT } = Astal.WindowAnchor
 
   return <Astal.Window
-    $={self => app.quicksettings = self}
+    ref={self => app.quicksettings = self}
     margin={12}
     application={app}
     name={"quicksettings"}
     visible={qsOpen}
     onNotifyVisible={self => {
-      if ((barCfg.position.get() === LEFT ||
-        barCfg.position.get() === RIGHT)
-        && self.visible && launcherOpen.get())
+      if ((barCfg.position.peek() === LEFT ||
+        barCfg.position.peek() === RIGHT)
+        && self.visible && launcherOpen.peek())
         setLauncherOpen(false)
       setQsOpen(self.visible)
     }}
-    cssClasses={["card", "frame", "background"]}
+    class={["card", "frame", "background"]}
     css={"padding-right:0px;"}
     anchor={barCfg.position.as(p =>
       TOP | (p === LEFT ? LEFT : RIGHT) | BOTTOM
     )}
-    monitor={createBinding(hyprland, "focusedMonitor")
+    monitor={bind(hyprland, "focused-monitor")
       .as(m => m.id)}>
     <Gtk.ScrolledWindow
       propagateNaturalHeight

@@ -1,6 +1,6 @@
 import GWeather from "#/lib/weather";
 import Gtk from "gi://Gtk?version=4.0";
-import { createBinding } from "gnim";
+import { bind } from "gnim";
 
 
 export const WeatherIcon = () => {
@@ -10,17 +10,17 @@ export const WeatherIcon = () => {
     hexpand
     halign={Gtk.Align.CENTER} >
     <Gtk.Image
-      iconName={createBinding(weather, "info")
+      iconName={bind(weather, "info")
         .as(w => w.get_icon_name())}
       pixelSize={20}
     />
     <Gtk.Box orientation={Gtk.Orientation.VERTICAL}>
       <Gtk.Label
-        label={createBinding(weather, "info")
+        label={bind(weather, "info")
           .as(w => w.get_temp_summary())}
       />
       <Gtk.Label
-        label={createBinding(weather, "info")
+        label={bind(weather, "info")
           .as(w => w.get_weather_summary())}
       />
     </Gtk.Box>
@@ -29,19 +29,19 @@ export const WeatherIcon = () => {
 
 export const Weather = () => {
   const weather = GWeather.get_default()
-  const weatherInfo = createBinding(weather, "info")
+  const weatherInfo = bind(weather, "info")
   const InfoBox = () =>
     <Gtk.Box
       hexpand
       spacing={4}
       orientation={Gtk.Orientation.VERTICAL}>
       <Gtk.Label
-        cssClasses={["title-3"]}
+        class={["title-3"]}
         halign={Gtk.Align.END}
         label={weatherInfo.as(w => w.get_temp_summary())}
       />
       <Gtk.Label
-        cssClasses={["title-3"]}
+        class={["title-3"]}
         halign={Gtk.Align.END}
         label={weatherInfo.as(w => w.get_sky())}
       />
@@ -53,11 +53,11 @@ export const Weather = () => {
 
   return <Gtk.Box
     orientation={Gtk.Orientation.VERTICAL}
-    cssClasses={["card"]}
+    class={["card"]}
     spacing={4}
   >
     <Gtk.Label
-      cssClasses={["title-3"]}
+      class={["title-3"]}
       label={"Weather Info"}
       halign={Gtk.Align.CENTER}
     />

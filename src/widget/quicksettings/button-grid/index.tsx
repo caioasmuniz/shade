@@ -14,7 +14,7 @@ export const ButtonGrid = ({ cols = 2 }:
   ];
 
   return <Gtk.Grid rowSpacing={4} columnSpacing={4}
-    $={(self) => items.forEach(
+    ref={(self) => items.forEach(
       (item, index) =>
         self.attach(
           item as Gtk.Widget,
