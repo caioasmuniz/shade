@@ -3,7 +3,7 @@ import { useSettings } from "#/lib/settings";
 import AstalIO from "gi://AstalIO?version=0.1";
 import Tray from "gi://AstalTray";
 import Gtk from "gi://Gtk?version=4.0";
-import { Accessor, bind, For } from "gnim";
+import { bind, For } from "gnim";
 import { setQsOpen } from "..";
 import { setScreelocked } from "..";
 
