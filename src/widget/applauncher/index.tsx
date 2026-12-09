@@ -2,7 +2,7 @@ import Apps from "gi://AstalApps"
 import Hyprland from "gi://AstalHyprland"
 import Astal from "gi://Astal?version=4.0";
 import Gtk from "gi://Gtk?version=4.0";
-import { createBinding, createState, For } from "gnim";
+import { bind, createState, For } from "gnim";
 import AppButton from "./appButton";
 import { useSettings } from "../../lib/settings";
 import { app } from "#/App";
@@ -18,30 +18,30 @@ export default () => {
   const [list, setList] = createState(apps.get_list())
 
   return <Astal.Window
-    $={self => app.applauncher = self}
+    ref={self => app.applauncher = self}
     valign={Gtk.Align.CENTER}
     name={"applauncher"}
     margin={12}
     application={app}
     visible={launcherOpen}
     onNotifyVisible={self => {
-      if ((barCfg.position.get() === LEFT ||
-        barCfg.position.get() === RIGHT)
-        && self.visible && qsOpen.get())
+      if ((barCfg.position.peek() === LEFT ||
+        barCfg.position.peek() === RIGHT)
+        && self.visible && qsOpen.peek())
         setQsOpen(false)
       setLauncherOpen(self.visible)
     }}
-    cssClasses={["card", "frame", "background"]}
+    class={["card", "frame", "background"]}
     css={"padding-right:0px;"}
     keymode={Astal.Keymode.ON_DEMAND}
-    monitor={createBinding(hyprland, "focusedMonitor")
+    monitor={bind(hyprland, "focused-monitor")
       .as(m => m.id)}
     anchor={barCfg.position.as(p =>
       TOP | (p === RIGHT ? RIGHT : LEFT) | BOTTOM)}
   >
     <Gtk.Box
       orientation={Gtk.Orientation.VERTICAL}
-      cssClasses={["applauncher-body"]}
+      class={["applauncher-body"]}
       spacing={8}>
       <Gtk.Entry
         hexpand

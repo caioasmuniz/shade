@@ -27,8 +27,8 @@ export default () => {
         }
       })}>
       <Adw.ToggleGroup
-        $type="suffix"
-        cssClasses={["round"]}
+        slot="suffix"
+        class={["round"]}
         valign={Gtk.Align.CENTER}
         onNotifyActiveName={self => bar.setPosition(
           Number(self.activeName) as Astal.WindowAnchor)}
@@ -62,14 +62,14 @@ export default () => {
     <Adw.EntryRow
       title={"Temperature Path"}
       showApplyButton
-      text={bar.tempPath.get() as string ?? ""}
+      text={bar.tempPath.peek()}
       onEntryActivated={self => bar.setTempPath(self.text)}
       onApply={self => bar.setTempPath(self.text)}
     />
     <Adw.EntryRow
       title={"System Monitor"}
       showApplyButton
-      text={bar.systemMonitor.get() as string ?? ""}
+      text={bar.systemMonitor.peek()}
       onEntryActivated={self => bar.setSystemMonitor(self.text)}
       onApply={self => bar.setSystemMonitor(self.text)}
     />

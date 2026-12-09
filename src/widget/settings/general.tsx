@@ -12,8 +12,8 @@ export default () => {
     title={"Appearance"}
     description={"Set cosmetic options"}>
     <Adw.ActionRow title={"System Theme"}>
-      <Adw.ToggleGroup $type="suffix"
-        cssClasses={["round"]}
+      <Adw.ToggleGroup slot="suffix"
+        class={["round"]}
         valign={Gtk.Align.CENTER}
         onNotifyActive={self => settings
           .setColorScheme(self.active)}

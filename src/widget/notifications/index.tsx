@@ -2,7 +2,7 @@ import Notifd from "gi://AstalNotifd";
 import Hyprland from "gi://AstalHyprland";
 import Astal from "gi://Astal?version=4.0";
 import Gtk from "gi://Gtk?version=4.0";
-import { For, createBinding, createState, createComputed } from "gnim";
+import { For, bind, createState, computed } from "gnim";
 import Notification from "../common/notification";
 import { app } from "#/App";
 
@@ -11,35 +11,38 @@ export default () => {
   const hyprland = Hyprland.get_default();
 
   const [notifs, setNotifs] = createState<Notifd.Notification[]>([])
+  const dontDisturb = bind(notifd, "dont-disturb")
 
   return <Astal.Window
-    $={self => app.notifications = self}
+    ref={self => app.notifications = self}
     name={"notifications"}
     margin={12}
-    cssClasses={["notifications"]}
-    visible={createComputed([notifs, createBinding(notifd, "dontDisturb")],
-      (notifs, dnd) => notifs.length > 0 && !dnd)
+    class={["notifications"]}
+    visible={computed(() =>
+      notifs().length > 0 && !dontDisturb())
     }
     anchor={
       Astal.WindowAnchor.RIGHT |
       Astal.WindowAnchor.TOP |
       Astal.WindowAnchor.BOTTOM}
-    monitor={createBinding(hyprland, "focusedMonitor")(m => m.id)}
+    monitor={bind(hyprland, "focused-monitor").as(m => m.id)}
     application={app}>
     <Gtk.Box
       orientation={Gtk.Orientation.VERTICAL}
       spacing={4}
-      $={() => notifd.connect("notified",
-        (self, id) => {
+      ref={() => notifd.connect("notified",
+        (_self, id) => {
           setTimeout(() =>
-            setNotifs(notifs.get().filter(n => id !== n.id)), 5000)
-          setNotifs(notifs.get().concat(notifd.get_notification(id)))
+            setNotifs(notifs.peek().filter(n => id !== n.id)), 5000)
+          const notif = notifd.get_notification(id)
+          if (notif)
+            setNotifs(notifs.peek().concat(notif))
         })}>
-      <For each={notifs(n => n.reverse())}>
+      <For each={notifs.as(n => n.reverse())}>
         {(n: Notifd.Notification) =>
           <Notification
             closeAction={() => setNotifs(
-              notifs.get().filter(notif => n !== notif))}
+              notifs.peek().filter(notif => n !== notif))}
             notif={n} />
         }
       </For>

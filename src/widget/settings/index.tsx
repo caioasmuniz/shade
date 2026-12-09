@@ -7,18 +7,18 @@ import General from "./general";
 
 export default () => {
   return <Adw.Window
-    $={self => app.settings = self}
+    ref={self => app.settings = self}
     hideOnClose
     name={"settings"}
     application={app}
-    cssClasses={["background"]}
+    class={["background"]}
     title={"Shade Settings"}>
     <Gtk.Box orientation={Gtk.Orientation.VERTICAL}>
       <Adw.HeaderBar
         titleWidget={
           <Adw.WindowTitle
             title={"Shade Settings"}
-            cssClasses={["title-2"]}
+            class={["title-2"]}
           /> as Gtk.Widget} />
       <Adw.PreferencesPage>
         <General />

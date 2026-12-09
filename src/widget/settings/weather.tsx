@@ -15,7 +15,7 @@ export default () => {
       title={"Latitude"}
       value={settings.latitude}
       adjustment={Gtk.Adjustment.new(
-        settings.latitude.get(),
+        settings.latitude.peek(),
         -90.0, 90.0, 10.0, 0, 0
       )}
       onNotifyValue={self =>
@@ -25,7 +25,7 @@ export default () => {
       title={"Longitude"}
       value={settings.longitude}
       adjustment={Gtk.Adjustment.new(
-        settings.longitude.get(),
+        settings.longitude.peek(),
         -180.0, 180.0, 10.0, 0, 0
       )}
       onNotifyValue={self =>
@@ -37,9 +37,9 @@ export default () => {
       onActivated={() =>
         weather.location = GWeather.Location.get_world()
           ?.find_nearest_city(
-            settings.latitude.get(),
-            settings.longitude.get()
-          )
+            settings.latitude.peek(),
+            settings.longitude.peek()
+          ) ?? null
       }
     />
   </Adw.PreferencesGroup>

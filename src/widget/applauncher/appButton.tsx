@@ -7,7 +7,7 @@ import GLib from "gi://GLib?version=2.0";
 export default ({ application }: { application: Apps.Application }) =>
   <Gtk.Button
     cursor={Gdk.Cursor.new_from_name("pointer", null)}
-    cssClasses={["app-button"]}
+    class={["app-button"]}
     onClicked={() => {
       app.applauncher.visible = false;
       application.frequency += 1
@@ -22,11 +22,11 @@ export default ({ application }: { application: Apps.Application }) =>
       <Gtk.Box orientation={Gtk.Orientation.VERTICAL}>
         <Gtk.Label
           wrap
-          cssClasses={["title-2"]}
+          class={["title-2"]}
           label={application.name}
           xalign={0} />
         <Gtk.Label
-          cssClasses={["body"]}
+          class={["body"]}
           label={application.description}
           xalign={0}
           maxWidthChars={25}

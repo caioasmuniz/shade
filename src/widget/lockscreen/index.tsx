@@ -6,17 +6,18 @@ import Gdk from "gi://Gdk?version=4.0"
 import SessionLock from "gi://Gtk4SessionLock"
 import GLib from "gi://GLib?version=2.0"
 import Gtk from "gi://Gtk?version=4.0"
-import { createRoot, createState, For, onCleanup, onMount } from "gnim"
+import { createState, effect, For, onCleanup, onMount } from "gnim"
+import { render } from "@gnim-js/gtk4"
 import { app } from "#/App"
 import { screenlocked, setScreelocked } from ".."
 
 const createLocks = (onUnlock: () => void) => {
   const { LEFT, RIGHT, TOP, BOTTOM } = Astal.WindowAnchor
   const lock = SessionLock.Instance.new()
-  const [time, setTime] = createState(GLib.DateTime.new_now_local())
+  const [time, setTime] = createState(GLib.DateTime.new_now_local()!)
 
   setInterval(() => {
-    setTime(GLib.DateTime.new_now_local())
+    setTime(GLib.DateTime.new_now_local()!)
   }, 1000);
 
   const unlock = (self: Gtk.PasswordEntry) => {
@@ -34,7 +35,7 @@ const createLocks = (onUnlock: () => void) => {
   return <For each={monitors()}>
     {(monitor: Gdk.Monitor) =>
       <Astal.Window
-        $={self => {
+        ref={self => {
           app.lockscreen.push(self)
           onCleanup(() => {
             app.lockscreen = app.lockscreen.filter(l => l !== self)
@@ -63,35 +64,35 @@ const createLocks = (onUnlock: () => void) => {
           orientation={Gtk.Orientation.VERTICAL}
         >
           <Gtk.Box
-            $type="start"
+            slot="start"
             orientation={Gtk.Orientation.VERTICAL}
             marginBottom={12}
           >
             <Gtk.Label
-              cssClasses={["title-1", "numeric"]}
+              class={["title-1", "numeric"]}
               label={time.as(t => t.format("%R")!)}
               css={"font-size: 4em;"}
             />
             <Gtk.Label
               marginBottom={12}
-              cssClasses={["title-3", "numeric"]}
+              class={["title-3", "numeric"]}
               label={time.as(t => t.format("%A, %x")!)}
             />
           </Gtk.Box>
           <Gtk.Box
-            $type="center"
+            slot="center"
             valign={Gtk.Align.CENTER}
             halign={Gtk.Align.CENTER}
             spacing={4}
             css={"padding:8px;"}
             orientation={Gtk.Orientation.VERTICAL}
-            cssClasses={["card"]}>
+            class={["card"]}>
             <Adw.Avatar size={64} />
             <Gtk.Label
               label={GLib.get_real_name()}
-              cssClasses={["title-3"]} />
+              class={["title-3"]} />
             <Gtk.PasswordEntry
-              $={(self) => onMount(() => self.grab_focus())}
+              ref={(self) => onMount(() => self.grab_focus())}
               placeholderText={"password"}
               showPeekIcon
               onActivate={unlock} />
@@ -104,18 +105,19 @@ const createLocks = (onUnlock: () => void) => {
 export const LockScreen = () => {
   let locked = false
 
-  onCleanup(
-    screenlocked.subscribe(() => {
-      if (screenlocked.get() && !locked) {
-        locked = true
-        createRoot((dispose) => {
-          createLocks(() => {
-            locked = false
-            dispose()
-          })
-        })
-      }
-    })
-  )
+  // deferred JSX: the lock windows only come to life when a renderer
+  // constructs them, so they are rendered onto the application here
+  onCleanup(effect(() => {
+    if (screenlocked() && !locked) {
+      locked = true
+      const dispose = render(
+        () => createLocks(() => {
+          locked = false
+          dispose()
+        }),
+        app,
+      )
+    }
+  }))
   return <></>
 }
