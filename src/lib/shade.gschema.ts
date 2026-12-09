@@ -1,12 +1,9 @@
-import { defineSchemaList, Schema } from "gnim-schemas"
-
-const id = import.meta.domain || "@domain@"
-const datadir = import.meta.datadir || "@datadir@"
-const path = `/${id.replaceAll(".", "/")}/`
+import { defineSchemaList, Schema } from "gnim/schema"
+import { APP_ID, SCHEMA_PATH } from "./config"
 
 export const barSchema = new Schema({
-  id: id + ".bar",
-  path: path + "bar/"
+  id: `${APP_ID}.bar`,
+  path: `${SCHEMA_PATH}bar/`,
 })
   .key("position", "i", {
     default: 8,
@@ -22,12 +19,12 @@ export const barSchema = new Schema({
   })
   .key("show-disk-usage", "b", {
     default: false,
-    summary: "Wheter to show disk use in systemUsage"
+    summary: "Wheter to show disk use in systemUsage",
   })
 
 export const weatherSchema = new Schema({
-  id: id + ".weather",
-  path: path + "weather/"
+  id: `${APP_ID}.weather`,
+  path: `${SCHEMA_PATH}weather/`,
 })
   .key("latitude", "d", {
     default: 0.0,
@@ -37,17 +34,18 @@ export const weatherSchema = new Schema({
   })
 
 export const generalSchema = new Schema({
-  id: id + ".general",
-  path: path + "general/"
+  id: `${APP_ID}.general`,
+  path: `${SCHEMA_PATH}general/`,
 })
   .key("color-scheme", "i", {
     default: 0,
   })
   .key("wallpaper-day", "s", {
-    default: `${datadir}/shade-shell/wp-day.jpg`,
+    // Resolved at runtime from the installed datadir; see wallpaper widget.
+    default: "",
   })
   .key("wallpaper-night", "s", {
-    default: `${datadir}/shade-shell/wp-night.jpg`,
+    default: "",
   })
 
 export default defineSchemaList([barSchema, generalSchema, weatherSchema])
