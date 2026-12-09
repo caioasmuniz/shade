@@ -2,21 +2,20 @@
   "type": "module",
   "scripts": {
     "lint": "eslint . --fix",
-    "types": "npx @ts-for-gir/cli generate -o @girs --ignoreVersionConflicts",
-    "build": "meson setup --prefix \"$(pwd)/dist\" build --wipe ; meson install -C build",
-    "dev": "cp ./data/*.xml ./dist/share/glib-2.0/schemas ; pnpm run build ; GSETTINGS_SCHEMA_DIR=\"$(pwd)/dist/share/glib-2.0/schemas\" ./dist/bin/*"
+    "types": "gnim types --alias -i Gtk-3.0 -i Gdk-3.0",
+    "check": "tsc --noEmit",
+    "dev": "gnim dev src/main.tsx",
+    "build": "meson setup --wipe --prefix \"$(pwd)/dist\" build ; meson install -C build"
+  },
+  "dependencies": {
+    "@gnim-js/gtk4": "^2.0.0",
+    "gnim": "^2.0.0"
   },
   "devDependencies": {
     "@eslint/js": "latest",
-    "@girs/adw-1": "latest",
-    "esbuild": "latest",
     "eslint": "latest",
-    "typescript": "latest",
+    "typescript": "^6.0.0",
     "typescript-eslint": "latest"
-  },
-  "dependencies": {
-    "gnim": "^1.9.0",
-    "gnim-schemas": "^0.2.0"
   },
   "prettier": {
     "semi": false
