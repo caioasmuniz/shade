@@ -1,10 +1,11 @@
-import { register, Object, getter, setter } from "gnim/gobject";
-import Weather from "./weather";
-import GLib from "gi://GLib?version=2.0";
-import Gio from "gi://Gio?version=2.0";
-import { createSettings, Schema } from "gnim-schemas";
-import { useSettings } from "./settings";
-import { Setter } from "gnim";
+import GObject from "gi://GObject?version=2.0"
+import GLib from "gi://GLib?version=2.0"
+import Gio from "gi://Gio?version=2.0"
+import { effect } from "gnim"
+import { createSettings, Schema } from "gnim/schema"
+import { property, register, type Annotations } from "gnim/gobject"
+import Weather from "./weather"
+import { useSettings } from "./settings"
 
 export enum DarkModes {
   AUTO,
@@ -13,33 +14,39 @@ export enum DarkModes {
 }
 
 @register({ GTypeName: "ColorScheme" })
-export class ColorScheme extends Object {
-  static instance: ColorScheme;
+export class ColorScheme extends GObject.Object {
+  static instance: ColorScheme
   static get_default() {
-    if (!this.instance) this.instance = new ColorScheme();
-    return this.instance;
+    if (!this.instance) this.instance = new ColorScheme()
+    return this.instance
   }
 
   #daytime: boolean
   #colorScheme: DarkModes = 0
   #weather: Weather
   #gsettings: {
-    setColorScheme: Setter<string>;
-    setGtkTheme: Setter<string>;
+    setColorScheme(value: string): void
+    setGtkTheme(value: string): void
   }
 
-  @getter(Number)
+  declare readonly $readableProperties:
+    GObject.Object.ReadableProperties &
+      Annotations<ColorScheme, "colorScheme" | "daytime" | "colorSchemeName" | "iconName">
+  declare readonly $writableProperties:
+    GObject.Object.WritableProperties & Annotations<ColorScheme, "colorScheme">
+
+  @property(Number)
   get colorScheme() {
-    return this.#colorScheme;
+    return this.#colorScheme
   }
 
-  @getter(Boolean)
+  @property(Boolean)
   get daytime() {
-    return this.#daytime;
+    return this.#daytime
   }
 
 
-  @getter(String)
+  @property(String)
   get colorSchemeName() {
     switch (this.#colorScheme) {
       case DarkModes.AUTO:
@@ -51,7 +58,6 @@ export class ColorScheme extends Object {
     }
   }
 
-  @setter(Number)
   set colorScheme(c) {
     this.#colorScheme = c
     if (c === DarkModes.AUTO)
@@ -70,8 +76,8 @@ export class ColorScheme extends Object {
     this.notify("icon-name")
   }
 
-  @getter(String)
-  get iconName() {
+  @property(String)
+  get iconName(): string {
     if (this.#colorScheme === DarkModes.AUTO)
       if (this.#daytime) return "weather-clear-symbolic"
       else return "weather-clear-night-symbolic";
@@ -82,8 +88,8 @@ export class ColorScheme extends Object {
 
   private timeout() {
     const msUntil = (unixTime: number) =>
-      Math.abs(GLib.DateTime.new_from_unix_local(unixTime)
-        .difference(GLib.DateTime.new_now_local()))
+      Math.abs(GLib.DateTime.new_from_unix_local(unixTime)!
+        .difference(GLib.DateTime.new_now_local()!))
 
     const interval = this.#daytime ?
       msUntil(this.#weather.info.get_value_sunset()[1])
@@ -96,11 +102,11 @@ export class ColorScheme extends Object {
   }
 
   constructor() {
-    super();
+    super()
 
     this.#gsettings = createSettings(
       new Gio.Settings({
-        schema_id: "org.gnome.desktop.interface"
+        schemaId: "org.gnome.desktop.interface"
       }),
       new Schema({
         id: "org.gnome.desktop.interface",
@@ -112,10 +118,12 @@ export class ColorScheme extends Object {
     this.#weather = Weather.get_default()
     this.#daytime = this.#weather.info.is_daytime()
     const settings = useSettings().general.colorScheme
-    this.colorScheme = settings.get()
+    // peek: the singleton is built inside a widget's render scope and a
+    // tracked read there would re-render the whole widget on change
+    this.colorScheme = settings.peek()
 
-    settings.subscribe(() =>
-      this.colorScheme = settings.get())
+    effect(() =>
+      this.colorScheme = settings())
 
     this.timeout()
   }
