@@ -1,13 +1,13 @@
 import Weather from "#/lib/weather"
 import Gdk from "gi://Gdk?version=4.0"
 import Gtk from "gi://Gtk?version=4.0"
-import { Accessor, createBinding } from "gnim"
+import { Accessor, bind } from "gnim"
 import { Weather as WeatherWidget } from "../quicksettings/expander/weather"
 import GWeather from "gi://GWeather?version=4.0"
 
 export const WeatherButton = ({ vertical }:
   { vertical: Accessor<boolean> }) => {
-  const weather = createBinding(Weather.get_default(), "info")
+  const weather = bind(Weather.get_default(), "info")
 
   return <Gtk.MenuButton
     direction={vertical.as(v => v ?
@@ -17,7 +17,7 @@ export const WeatherButton = ({ vertical }:
     popover={<Gtk.Popover
       valign={Gtk.Align.CENTER}
       halign={Gtk.Align.CENTER}
-      cssClasses={[]}
+      class={[]}
       hasArrow={false}>
       <WeatherWidget />
     </Gtk.Popover> as Gtk.Popover}>
@@ -31,7 +31,7 @@ export const WeatherButton = ({ vertical }:
         iconName={weather.as(w => w.get_icon_name())}
       />
       <Gtk.Label
-        cssClasses={["heading"]}
+        class={["heading"]}
         label={weather.as(w => w.get_value_temp(
           GWeather.TemperatureUnit.CENTIGRADE)[1]
           .toFixed() + "°C"

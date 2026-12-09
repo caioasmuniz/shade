@@ -5,6 +5,13 @@ import Gdk from "gi://Gdk?version=4.0";
 import AstalIO from "gi://AstalIO?version=0.1";
 import { Accessor, createState } from "gnim";
 
+// GirGen misses GTop's out-param getter functions, they exist at runtime
+const gtop = GTop as unknown as {
+  glibtop_get_cpu(cpu: GTop.glibtop_cpu): void
+  glibtop_get_mem(mem: GTop.glibtop_mem): void
+  glibtop_get_fsusage(usage: GTop.glibtop_fsusage, path: string): void
+}
+
 
 export default ({ vertical }: { vertical: Accessor<boolean> }) => {
   const settings = useSettings()
@@ -18,23 +25,23 @@ export default ({ vertical }: { vertical: Accessor<boolean> }) => {
 
   setInterval(() => {
     const cpuTop = new GTop.glibtop_cpu()
-    GTop.glibtop_get_cpu(cpuTop);
-    const total = cpuTop.total - lastCpuTop.get().total;
-    const user = cpuTop.user - lastCpuTop.get().user;
-    const sys = cpuTop.sys - lastCpuTop.get().sys;
-    const nice = cpuTop.nice - lastCpuTop.get().nice;
+    gtop.glibtop_get_cpu(cpuTop);
+    const total = cpuTop.total - lastCpuTop.peek().total;
+    const user = cpuTop.user - lastCpuTop.peek().user;
+    const sys = cpuTop.sys - lastCpuTop.peek().sys;
+    const nice = cpuTop.nice - lastCpuTop.peek().nice;
     setLastCpuTop(cpuTop)
     setCpu((user + sys + nice) / total);
 
     const memTop = new GTop.glibtop_mem()
-    GTop.glibtop_get_mem(memTop);
+    gtop.glibtop_get_mem(memTop);
     setMemory(memTop.user / memTop.total);
 
     const diskTop = new GTop.glibtop_fsusage()
-    GTop.glibtop_get_fsusage(diskTop, "/");
+    gtop.glibtop_get_fsusage(diskTop, "/");
     setDisk(diskTop.bavail / diskTop.bfree);
 
-    if (settings.bar.tempPath.get())
+    if (settings.bar.tempPath.peek())
       setTemp(parseInt(
         AstalIO.Process.exec(`cat ${settings.bar.tempPath}`)
       ) / 100000)
@@ -62,10 +69,10 @@ export default ({ vertical }: { vertical: Accessor<boolean> }) => {
       >
         <Gtk.Label
           label={label}
-          cssClasses={["caption-heading", "numeral"]} />
+          class={["caption-heading", "numeral"]} />
         <Gtk.Label
-          cssClasses={["caption", "numeral"]}
-          label={value(v => (v * 100)
+          class={["caption", "numeral"]}
+          label={value.as(v => (v * 100)
             .toFixed(0)
             .concat(unit))} />
       </Gtk.Box>
@@ -85,11 +92,9 @@ export default ({ vertical }: { vertical: Accessor<boolean> }) => {
   return <Gtk.Button
     cursor={Gdk.Cursor.new_from_name("pointer", null)}
     onClicked={() =>
-      settings.bar.systemMonitor ?
-        AstalIO.Process.exec_async((
-          settings.bar.systemMonitor as Accessor<any>)
-          .get()
-        ) : null}>
+      settings.bar.systemMonitor.peek() ?
+        AstalIO.Process.exec_async(
+          settings.bar.systemMonitor.peek(), null) : null}>
     <Gtk.Box
       orientation={vertical.as(v => v ?
         Gtk.Orientation.VERTICAL :

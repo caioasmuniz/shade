@@ -21,7 +21,7 @@ export default () => {
   return <For each={monitors()}>
     {(monitor: Gdk.Monitor) =>
       <Astal.Window
-        $={self => {
+        ref={self => {
           app.bar.push(self)
           onCleanup(() => {
             app.bar = app.bar.filter(bar => bar !== self)
@@ -29,7 +29,7 @@ export default () => {
           })
         }}
         visible
-        cssClasses={["card", "background"]}
+        class={["card", "background"]}
         marginTop={position.as(p => p === BOTTOM ? 0 : 4)}
         marginLeft={position.as(p => p === RIGHT ? 0 : 4)}
         marginBottom={position.as(p => p === TOP ? 0 : 4)}
@@ -45,14 +45,14 @@ export default () => {
                 (TOP | RIGHT | BOTTOM)
         )}>
         <Gtk.CenterBox
-          cssClasses={["bar-centerbox"]}
+          class={["bar-centerbox"]}
           orientation={vertical.as(v => v ?
             Gtk.Orientation.VERTICAL :
             Gtk.Orientation.HORIZONTAL)}
         >
           <Gtk.Box
-            $type="start"
-            cssClasses={["linked"]}
+            slot="start"
+            class={["linked"]}
             orientation={vertical.as(v => v ?
               Gtk.Orientation.VERTICAL :
               Gtk.Orientation.HORIZONTAL)}>
@@ -64,14 +64,14 @@ export default () => {
           </Gtk.Box>
 
           <Workspaces
-            $type={"center"}
+            slot="center"
             vertical={vertical}
             monitor={Gdk2HyprMonitor(monitor)}
           />
 
           <Gtk.Box
-            $type="end"
-            cssClasses={["linked"]}
+            slot="end"
+            class={["linked"]}
             orientation={vertical.as(v => v ?
               Gtk.Orientation.VERTICAL :
               Gtk.Orientation.HORIZONTAL)}>

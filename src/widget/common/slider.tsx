@@ -1,6 +1,6 @@
 import Astal from "gi://Astal?version=4.0"
 import Gtk from "gi://Gtk?version=4.0"
-import { Accessor } from "gnim"
+import type { Accessor } from "gnim"
 
 type SliderProps = {
   icon: Accessor<string> | string,
@@ -12,7 +12,7 @@ type SliderProps = {
 }
 export const Slider = (props: SliderProps) =>
   <Gtk.Box
-    cssClasses={["slider"]}
+    class={["slider"]}
     spacing={4}
     visible={props.visible}>
     <Gtk.Image iconName={props.icon} />
@@ -20,16 +20,16 @@ export const Slider = (props: SliderProps) =>
       hexpand
       min={props.min}
       max={props.max}
-      $={self => self.set_value(props.value.get())}
-      onChangeValue={({ value }) =>
+      onChangeValue={(_, _scroll, value) => {
         props.setValue(value)
-      }
+        return false
+      }}
       value={props.value} />
     <Gtk.Label
-      cssClasses={["heading"]}
-      label={props.value(v => v
+      class={["heading"]}
+      label={props.value.as(v => v
         .toFixed(0)
         .toString()
         .concat("%"))
       } />
-  </Gtk.Box> 
+  </Gtk.Box>

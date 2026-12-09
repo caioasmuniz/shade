@@ -7,7 +7,7 @@ export default () => {
     cursor={Gdk.Cursor.new_from_name("pointer", null)}
     active={launcherOpen}
     onClicked={() =>
-      setLauncherOpen(!launcherOpen.get())
+      setLauncherOpen(!launcherOpen.peek())
     }>
     <Gtk.Image
       iconName={"nix-snowflake"}

@@ -1,6 +1,6 @@
 import Wireplumber from "gi://AstalWp"
 import Gtk from "gi://Gtk?version=4.0"
-import { Accessor, createBinding, createState, For } from "gnim"
+import { Accessor, bind, createState, For } from "gnim"
 import { Slider } from "./slider"
 
 interface AudioControlProps {
@@ -21,13 +21,13 @@ export const AudioEndpointControl = ({ defaultDevice, devices, visible }: AudioC
       <Gtk.Box spacing={4}>
         <Gtk.CheckButton
           group={radioGroup}
-          cssClasses={["selection-mode"]}
-          active={createBinding(device, "isDefault")}
+          class={["selection-mode"]}
+          active={bind(device, "is-default")}
           onNotifyActive={({ active }) => {
             device.isDefault = active
           }} />
         <Gtk.Label
-          label={device.description}
+          label={device.description ?? ""}
           maxWidthChars={10}
           hexpand
           wrap
@@ -36,8 +36,8 @@ export const AudioEndpointControl = ({ defaultDevice, devices, visible }: AudioC
       <Slider
         min={0}
         max={100}
-        icon={createBinding(device, "volumeIcon")}
-        value={createBinding(device, 'volume')
+        icon={bind(device, "volume-icon")}
+        value={bind(device, 'volume')
           .as(v => v * 100)}
         setValue={value => device.set_volume(value / 100)}
       />
@@ -47,26 +47,26 @@ export const AudioEndpointControl = ({ defaultDevice, devices, visible }: AudioC
     <Gtk.Box
       visible={visible}
       spacing={4}
-      cssClasses={["audio-config"]}
+      class={["audio-config"]}
       orientation={Gtk.Orientation.VERTICAL}>
       <Gtk.Box spacing={4}>
         <Slider
-          icon={createBinding(defaultDevice, "volumeIcon")}
+          icon={bind(defaultDevice, "volume-icon")}
           min={0}
           max={100}
-          value={createBinding(defaultDevice, 'volume')
+          value={bind(defaultDevice, 'volume')
             .as(v => v * 100)}
           setValue={value => defaultDevice.set_volume(value / 100)}
         />
         <Gtk.Button
           onClicked={() =>
-            setRevealed(!revealed.get())}
+            setRevealed(!revealed.peek())}
           iconName={revealed.as(v =>
             v ? "go-up-symbolic" : "go-down-symbolic")}
         />
       </Gtk.Box>
       <Gtk.Revealer revealChild={revealed}>
-        <Gtk.Box cssClasses={["card"]}
+        <Gtk.Box class={["card"]}
           orientation={Gtk.Orientation.VERTICAL}>
           <For each={devices}>
             {d => <DeviceWidget device={d} />}

@@ -2,7 +2,7 @@ import Hyprland from "gi://AstalHyprland"
 import Apps from "gi://AstalApps"
 import Adw from "gi://Adw?version=1"
 import Gtk from "gi://Gtk?version=4.0"
-import { createBinding, For, Accessor, With } from "gnim"
+import { bind, For, Accessor, With } from "gnim"
 
 const hyprland = Hyprland.get_default()
 
@@ -25,14 +25,15 @@ const getIcon = (client: Hyprland.Client) => {
   }
 }
 
-export default ({ monitor, vertical }:
-  { monitor: Hyprland.Monitor, vertical: Accessor<boolean> }) =>
+export default ({ monitor, vertical, slot }:
+  { monitor: Hyprland.Monitor, vertical: Accessor<boolean>, slot?: string }) =>
   <Gtk.Box
+    slot={slot}
     orientation={vertical.as(v => v ?
       Gtk.Orientation.VERTICAL :
       Gtk.Orientation.HORIZONTAL)}
     spacing={8}>
-    <For each={createBinding(hyprland, "workspaces")
+    <For each={bind(hyprland, "workspaces")
       .as(ws => ws
         .filter(ws => ws.get_monitor() === monitor)
         .sort((a, b) => a.id - b.id)
@@ -42,14 +43,14 @@ export default ({ monitor, vertical }:
         orientation={vertical.as(v => v ?
           Gtk.Orientation.VERTICAL :
           Gtk.Orientation.HORIZONTAL)}
-        cssClasses={[ws.id < 0 ? "success" : ""]}
-        activeName={createBinding(hyprland, "focusedClient")
+        class={[ws.id < 0 ? "success" : ""]}
+        activeName={bind(hyprland, "focused-client")
           .as(client => client && client.workspace === ws ?
             client.address : null as unknown as string
           )
         }
       >
-        <For each={createBinding(ws, "clients")}>
+        <For each={bind(ws, "clients")}>
           {(client: Hyprland.Client) =>
             <Adw.Toggle
               name={client.address}
@@ -64,7 +65,7 @@ export default ({ monitor, vertical }:
               </Gtk.Image> as Gtk.Widget} />}
         </For>
         {/* create toggle when ws is empty */}
-        <With value={createBinding(ws, "clients").as(c => c.length < 1)}>
+        <With value={bind(ws, "clients").as(c => c.length < 1)}>
           {(c: boolean) => c ?
             <Adw.Toggle /> : null}
         </With>

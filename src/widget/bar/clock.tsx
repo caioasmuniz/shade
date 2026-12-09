@@ -7,7 +7,7 @@ export default ({ vertical }: { vertical: Accessor<boolean> }) => {
 
   const [time, setTime] = createState(new GLib.DateTime)
   setInterval(() => {
-    setTime(GLib.DateTime.new_now_local())
+    setTime(GLib.DateTime.new_now_local()!)
   }, 1000);
 
   const day = time.as(t => t.get_day_of_month().toString())
@@ -23,7 +23,7 @@ export default ({ vertical }: { vertical: Accessor<boolean> }) => {
     popover={<Gtk.Popover
       valign={Gtk.Align.CENTER}
       halign={Gtk.Align.CENTER}
-      cssClasses={[]}
+      class={[]}
       hasArrow={false}>
       <Gtk.Calendar />
     </Gtk.Popover> as Gtk.Popover}>
@@ -41,20 +41,20 @@ export default ({ vertical }: { vertical: Accessor<boolean> }) => {
         spacing={vertical.as(v => v ? 0 : 4)}>
         <Gtk.Label
           label={hour}
-          cssClasses={["title-1", "numeric"]} />
+          class={["title-1", "numeric"]} />
         <Gtk.Label
           label={minute}
-          cssClasses={["title-1", "numeric"]} />
+          class={["title-1", "numeric"]} />
       </Gtk.Box>
       <Gtk.Box
         orientation={Gtk.Orientation.VERTICAL}
         halign={Gtk.Align.CENTER}
         valign={Gtk.Align.CENTER}>
         <Gtk.Label
-          cssClasses={["caption-heading"]}
+          class={["caption-heading"]}
           label={day} />
         <Gtk.Label
-          cssClasses={["caption"]}
+          class={["caption"]}
           label={month} />
       </Gtk.Box>
     </Gtk.Box>

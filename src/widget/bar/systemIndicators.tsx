@@ -6,7 +6,7 @@ import Wireplumber from "gi://AstalWp"
 import PowerProf from "gi://AstalPowerProfiles"
 import Gdk from "gi://Gdk?version=4.0"
 import Gtk from "gi://Gtk?version=4.0"
-import { Accessor, createBinding, createComputed } from "gnim"
+import { Accessor, bind, computed } from "gnim"
 import { qsOpen, setQsOpen } from ".."
 
 export default ({ vertical }: { vertical: Accessor<boolean> }) => {
@@ -18,79 +18,81 @@ export default ({ vertical }: { vertical: Accessor<boolean> }) => {
   const bluetooth = Bluetooth.get_default()
 
   const ProfileIndicator = () => <Gtk.Image
-    visible={createBinding(powerprof, "activeProfile")
+    visible={bind(powerprof, "active-profile")
       .as(p => p !== "balanced")}
-    iconName={createBinding(powerprof, "iconName")}
-    tooltipMarkup={createBinding(powerprof, "active_profile")
-      .as(String)}
+    iconName={bind(powerprof, "icon-name")}
+    tooltipMarkup={bind(powerprof, "active-profile")}
     pixelSize={18} />
 
   const DNDIndicator = () => <Gtk.Image
-    visible={createBinding(notifd, "dontDisturb")}
+    visible={bind(notifd, "dont-disturb")}
     iconName="notifications-disabled-symbolic"
     pixelSize={18} />
 
   const BluetoothIndicator = () => <Gtk.Image
     iconName="bluetooth-active-symbolic"
-    visible={createBinding(bluetooth, "adapter")
+    visible={bind(bluetooth, "adapter")
       .as(adapter => adapter && adapter.powered)}
     pixelSize={18} />
 
   const NetworkIndicator = () => {
-    const icon = createComputed([
-      createBinding(network, "primary"),
-      createBinding(network, "wifi"),
-      createBinding(network, "wired")],
-      (primary, wifi, wired) =>
-        primary === Network.Primary.WIFI ?
-          wifi.iconName :
-          primary === Network.Primary.WIRED ?
-            wired.iconName :
-            "network-no-route-symbolic")
+    const primary = bind(network, "primary")
+    const wifi = bind(network, "wifi")
+    const wired = bind(network, "wired")
+
+    const icon = computed(() =>
+      primary() === Network.Primary.WIFI ?
+        wifi().iconName :
+        primary() === Network.Primary.WIRED ?
+          wired().iconName :
+          "network-no-route-symbolic")
     return <Gtk.Image
       iconName={icon}
-      visible={createBinding(network, "primary")
+      visible={primary
         .as(p => p !== Network.Primary.UNKNOWN)}
       pixelSize={18} />
   }
 
   const AudioIndicator = () => <Gtk.Image
-    visible={createBinding(audio, "speakers")
-      .as(rec => rec.length > 0)}
-    iconName={createBinding(audio.default_speaker, "volume_icon")}
-    tooltipMarkup={createBinding(audio.default_speaker, "volume")
+    visible={bind(audio, "speakers")
+      .as(rec => (rec?.length ?? 0) > 0)}
+    iconName={bind(audio.defaultSpeaker, "volume-icon")}
+    tooltipMarkup={bind(audio.defaultSpeaker, "volume")
       .as(v => "Volume: " + (v * 100).toFixed(0).toString() + "%")}
     pixelSize={18} />
 
   const MicrophoneIndicator = () => <Gtk.Image
-    visible={createBinding(audio, "recorders")
-      .as(rec => rec.length > 0)}
-    iconName={createBinding(audio.default_microphone, "volume_icon")}
-    tooltipMarkup={createBinding(audio.default_microphone, "volume")
+    visible={bind(audio, "recorders")
+      .as(rec => (rec?.length ?? 0) > 0)}
+    iconName={bind(audio.defaultMicrophone, "volume-icon")}
+    tooltipMarkup={bind(audio.defaultMicrophone, "volume")
       .as(v => (v * 100).toFixed(0).toString() + "%")}
     pixelSize={18} />
 
   const BatteryIndicator = () => <Gtk.Image
-    visible={createBinding(battery, "is_present")}
-    iconName={createBinding(battery, "batteryIconName")}
-    tooltipMarkup={createBinding(battery, "percentage")
+    visible={bind(battery, "is-present")}
+    iconName={bind(battery, "battery-icon-name")}
+    tooltipMarkup={bind(battery, "percentage")
       .as((p) => (p * 100).toFixed(0).toString() + "%")}
     pixelSize={18} />
 
   return <Gtk.ToggleButton
     cursor={Gdk.Cursor.new_from_name("pointer", null)}
     active={qsOpen}
-    onClicked={() => setQsOpen(!qsOpen.get())}
-    $={self => self.add_controller(
-      <Gtk.EventControllerScroll
-        flags={Gtk.EventControllerScrollFlags.VERTICAL}
-        onScroll={(self, dx, dy) => {
-          if (dy > 0)
-            audio.default_speaker.volume -= 0.025
-          else
-            audio.default_speaker.volume += 0.025
-        }}
-      /> as Gtk.EventController)}>
+    onClicked={() => setQsOpen(!qsOpen.peek())}
+    ref={self => {
+      const scroll = new Gtk.EventControllerScroll({
+        flags: Gtk.EventControllerScrollFlags.VERTICAL,
+      })
+      scroll.connect("scroll", (_ctrl, _dx, dy) => {
+        if (dy > 0)
+          audio.defaultSpeaker.volume -= 0.025
+        else
+          audio.defaultSpeaker.volume += 0.025
+        return false
+      })
+      self.add_controller(scroll)
+    }}>
     <Gtk.Box
       spacing={4}
       orientation={vertical.as(v => v ?
