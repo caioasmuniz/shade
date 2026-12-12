@@ -56,14 +56,22 @@ in
         environment.systemPackages = [
           pkg
           pkgs.adwaita-icon-theme
+          pkgs.gsettings-desktop-schemas
         ];
+
+        # The lock screen authenticates with AstalAuth, which reads the
+        # `astal-auth` PAM service. Without it unlocking always fails.
+        security.pam.services.astal-auth = { };
       })
       (lib.mkIf (cfg.shell.enable && cfg.shell.systemd.enable) {
         systemd.user.services.shade-shell = {
           enable = true;
           description = "shade Desktop Shell";
 
-          after = [ "graphical-session-pre.target" ];
+          after = [
+            "graphical-session-pre.target"
+            "graphical-session.target"
+          ];
 
           wantedBy = [
             "graphical-session.target"

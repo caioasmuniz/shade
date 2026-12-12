@@ -105,9 +105,10 @@ const createLocks = (onUnlock: () => void) => {
 export const LockScreen = () => {
   let locked = false
 
-  // deferred JSX: the lock windows only come to life when a renderer
-  // constructs them, so they are rendered onto the application here
-  onCleanup(effect(() => {
+  // v1 registered `screenlocked.subscribe` immediately and handed the
+  // unsubscribe to onCleanup; the v2 effect must likewise run right away
+  // (not on cleanup) and only be stopped when the scope is destroyed.
+  const stop = effect(() => {
     if (screenlocked() && !locked) {
       locked = true
       const dispose = render(
@@ -118,6 +119,7 @@ export const LockScreen = () => {
         app,
       )
     }
-  }))
+  })
+  onCleanup(stop)
   return <></>
 }

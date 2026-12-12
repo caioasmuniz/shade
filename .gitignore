@@ -6,3 +6,5 @@ dist/
 .direnv
 result
 *.qcow2
+.opencode/
+.vscode/

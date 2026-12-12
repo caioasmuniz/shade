@@ -86,7 +86,8 @@ Additional facts specific to this repo:
     "lint": "eslint . --fix",
     "types": "gnim types --alias -i Gtk-3.0 -i Gdk-3.0",
     "check": "tsc --noEmit",
-    "dev": "gnim dev src/main.tsx",
+    "dev": "bash scripts/dev.sh",
+    "verify": "bash scripts/verify.sh",
     "build": "meson setup --wipe --prefix \"$(pwd)/dist\" build ; meson install -C build"
   },
   "dependencies": {
@@ -105,14 +106,25 @@ Additional facts specific to this repo:
 Remove `@girs/adw-1`, `esbuild`, and `gnim-schemas`; drop the
 `npx @ts-for-gir/cli` types script.
 
-Outside Nix, `pnpm dev` needs the layer-shell preload:
+`scripts/dev.sh` makes `pnpm dev` self-contained outside a Nix shell: it builds
+the schemas when missing, exports `GSETTINGS_SCHEMA_DIR` and an
+`XDG_DATA_DIRS` entry for `dist/share` (wallpapers), resolves the layer-shell
+`LD_PRELOAD` with `pkg-config` when it is not already set, warns when the
+installed shell still owns the D-Bus name, and then runs
+`gnim dev src/main.tsx`.
+
+Stop the installed service before developing, otherwise the dev instance
+conflicts on the D-Bus name:
 
 ```sh
-LD_PRELOAD="$(pkg-config --variable=libdir gtk4-layer-shell-0)/libgtk4-layer-shell.so" \
-  gnim dev src/main.tsx
+systemctl --user stop shade-shell.service \
+  'app-Hyprland-shade\x2dshell@*.service'
+pnpm dev
 ```
 
-The Nix devshell already exports `LD_PRELOAD`.
+`gnim dev` snapshots `src` and `node_modules` into
+`/run/user/<uid>/gnim_<pid>` at startup; restart it after dependency or branch
+changes.
 
 ### `tsconfig.json`
 
@@ -125,7 +137,6 @@ The Nix devshell already exports `LD_PRELOAD`.
     "target": "ES2022",
     "module": "ES2022",
     "lib": ["ES2024"],
-    "outDir": "dist",
     "strict": true,
     "moduleResolution": "Bundler",
     "skipLibCheck": true,
@@ -364,6 +375,27 @@ Hyprland Lua changes.
 
 ## 7. Phase 5 — widgets
 
+### Runtime semantics (compile gates cannot catch these)
+
+In gnim v2 a JSX expression evaluates to a plain descriptor
+(`{ type, props }`), **not** a constructed GObject. Consequences:
+
+- Never call widget methods on a JSX node. `grid.attach(<Child />, ...)` throws
+  `TypeError: ... is not a subclass of GObject_Object` at render time, even
+  though TypeScript accepts it with a cast.
+- `ref` runs before `mountChildren` and before props are hooked up. A ref may
+  configure the object itself, but must not assume children exist or that
+  sibling props (`menuModel`, etc.) are set yet.
+- `Gtk.Grid`'s Buildable `add_child` appends every child into row 0, so
+  `<Gtk.Grid>{items}</Gtk.Grid>` does not wrap. Build rows explicitly with
+  nested `Gtk.Box` (as `button-grid/index.tsx` does).
+- Widgets passed to GObject-typed props (`child`, `titleWidget`, `popover`,
+  `start`, `end`) are constructed by the renderer; do not assign descriptors to
+  instance fields and expect widgets.
+
+Compilation, linting, bundling, meson, and `nix build` all pass with these bugs;
+only executing the shell (VM test below) proves the widgets construct.
+
 ### Mechanical renames (scriptable)
 
 | Pattern | Replacement | Files |
@@ -390,18 +422,28 @@ const timeTo = computed(() =>
 `Accessor.get()` → call the accessor (`value()`) or use `.peek()` when tracking
 must be avoided. Audit non-accessor `.get()` calls (Gio/GTop) and leave them.
 
-Lockscreen: `Accessor.subscribe` no longer exists.
+Lockscreen: `Accessor.subscribe` no longer exists, and v2 JSX elements are
+deferred descriptors, so they cannot be constructed by a `createRoot`-only
+helper. Render the lock windows onto the application from inside the effect:
 
 ```tsx
-onCleanup(effect(() => {
-  if (screenlocked() && !locked) {
-    locked = true
-    createRoot((dispose) => createLocks(() => {
-      locked = false
-      dispose()
-    }), null)
-  }
-}))
+export const LockScreen = () => {
+  let locked = false
+
+  onCleanup(effect(() => {
+    if (screenlocked() && !locked) {
+      locked = true
+      const dispose = render(
+        () => createLocks(() => {
+          locked = false
+          dispose()
+        }),
+        app,
+      )
+    }
+  }))
+  return <></>
+}
 ```
 
 Signal props (`onClicked`, `onActivate`, `onRealize`, `onNotifyActiveName`) keep
@@ -416,7 +458,7 @@ working: the renderer kebab-cases them, including `notify::detail`.
 | Quicksettings | `quicksettings/{index,sliders,tray,notificationList}.tsx`, `button-grid/*` (5), `expander/*` (5) | `bind`, `slot="suffix"` on `Adw.ActionRow`, `computed` in battery |
 | Windows | `applauncher/*`, `notifications/index.tsx`, `osd/index.tsx`, `wallpaper/index.tsx` | `computed` in wallpaper/notifications/osd, refs |
 | Settings | `settings/{index,general,bar,weather}.tsx` | `class`, `slot`, accessor props, `hideOnClose` |
-| Lockscreen | `lockscreen/index.tsx` | `ref`, `effect`, `createRoot(fn, null)`, `slot` |
+| Lockscreen | `lockscreen/index.tsx` | `ref`, `effect`, `render(fn, app)`, `slot` |
 | Lib | `monitors.ts`, `requestHandler.ts` | state accessor calls, single `cmd.done()` |
 
 Also hoist `monitors()` out of repeated render calls or make it a module-level
@@ -454,7 +496,7 @@ custom_target(
 )
 
 custom_target(
-  command: [gnim, 'schemas', root / 'src', '-o', 'schemas', '--compile'],
+  command: [gnim, 'schemas', root / 'src' / 'lib', '-o', 'schemas', '--compile'],
   output: 'schemas',
   install: true,
   install_dir: datadir / 'glib-2.0',
@@ -465,6 +507,9 @@ Keep the desktop file, `install_data` for wallpapers, and
 `gnome.post_install(...)`. `gnim exe` embeds `--prefix/--datadir/--libdir`, so
 keep them in sync with meson. `gnim bundle` needs `glib-compile-resources`;
 `gnim schemas` needs `glib-compile-schemas`; both come from `glib`.
+
+`gnim schemas` does **not** recurse. Point it at `src/lib`, where every
+`*.gschema.ts` lives; pointing it at `src` produces no schemas.
 
 ### Nix
 
@@ -479,24 +524,37 @@ keep them in sync with meson. `gnim bundle` needs `glib-compile-resources`;
 
 ## 9. Validation gates
 
-1. `pnpm install` clean; confirm only `gnim@2.0.0` and
-   `@gnim-js/linux-x64@2.0.0` remain.
-2. `pnpm types` → `.gnim/types` exists; `pnpm check` passes.
+Run the whole set with `pnpm verify` (or the commands individually):
+
+1. `pnpm types` → `.gnim/types` exists. This must run first: `.gnim/types` is
+   gitignored, so `pnpm check` alone fails on a clean checkout.
+2. `pnpm check` passes.
 3. `pnpm lint`.
 4. `pnpm build`; check `dist/bin/shade-shell`,
    `dist/share/glib-2.0/schemas/gschemas.compiled`, and the desktop file.
 5. `glib-compile-schemas --strict --dry-run dist/share/glib-2.0/schemas`.
-6. Runtime smoke test under Hyprland:
-   - bar on both monitors;
-   - wallpaper per monitor (day/night/auto);
-   - OSD volume and brightness;
-   - quicksettings (toggles, sliders, tray, notifications);
-   - notification popups;
-   - `shade-shell lockscreen`;
-   - `shade-shell toggle settings`;
-   - remote `toggle bar|applauncher|quicksettings`.
-7. `nix build .#` and the VM test.
-8. Visual pass on `Adw`/`Gtk` widgets (see risks).
+6. `nix build .#` — the installed package, wrapper, and schema.
+7. `nix build .#checks.x86_64-linux.shade-vm -L` — boots a real NixOS VM with
+   greetd + UWSM + Hyprland, runs the installed package, and asserts:
+   - `shade-shell.service` active, `NRestarts=0`, D-Bus name owned;
+   - wallpaper and bar layer surfaces present;
+   - quicksettings (ButtonGrid), applauncher, bar toggle, settings window,
+     notifications, and the volume OSD all work over IPC;
+   - restart re-acquires the D-Bus name and rebuilds the surfaces;
+   - `shade-shell lockscreen` sets `hyprctl -j locked`;
+   - no `JS ERROR`, `Gjs-CRITICAL`, `TypeError`, `not a subclass`, or
+     `MissingMethodError` in the user journal;
+   - a screenshot artifact is written to the test output.
+8. Manual-only visual pass: PAM unlock, tray icons, weather content, and popover
+   styling.
+
+Compile gates alone are insufficient: v2 JSX nodes are descriptors, so a wrong
+`attach`/cast only fails when the widget tree is constructed. The VM check is
+the gate that actually runs the shell.
+
+The VM check is exposed as `checks.${system}.shade-vm`, so `nix flake check`
+will build it. For faster iteration, build the attribute directly with
+`--keep-failed` and inspect `nix log` on failure.
 
 ---
 
@@ -517,7 +575,9 @@ keep them in sync with meson. `gnim bundle` needs `glib-compile-resources`;
    `GLib.get_system_data_dirs()`. Alternative: keep `import.meta.datadir` and pass
    `-d` to `gnim schemas`, `gnim bundle`, and `gnim dev`.
 5. **`render` root.** Use the `Adw.Application` as root; do not also wrap the tree
-   in `createRoot`. `application={app}` on windows is idempotent.
+   in `createRoot`. `application={app}` on windows is idempotent. The lockscreen
+   additionally calls `render(fn, app)` from inside its effect, because a v2
+   JSX tree only constructs when a renderer owns it.
 6. **Lockfile / Nix hash.** Forgetting the `pnpmDeps.hash` update is the most
    likely packaging failure.
 7. **Rollback.** `main` is untouched; drop the branch if blocked. The installed v1
@@ -544,7 +604,7 @@ keep them in sync with meson. `gnim bundle` needs `glib-compile-resources`;
 - [ ] `src/lib/monitors.ts` — accessor calls; hoist state
 - [ ] `src/lib/requestHandler.ts` — accessor calls; `cmd.done()` ownership
 - [ ] `src/widget/index.tsx` — `Widgets` component
-- [ ] `src/widget/lockscreen/index.tsx` — `effect`, `ref`, `createRoot(null)`
+- [ ] `src/widget/lockscreen/index.tsx` — `effect`, `ref`, `render(fn, app)`
 - [ ] `src/widget/bar/*` (7 files)
 - [ ] `src/widget/quicksettings/*` (12 files)
 - [ ] `src/widget/applauncher/*` (2 files)

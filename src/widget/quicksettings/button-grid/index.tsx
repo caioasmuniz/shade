@@ -12,16 +12,17 @@ export const ButtonGrid = ({ cols = 2 }:
     <Bluetooth />,
     <Caffeinated />
   ];
+  const columns = Math.max(1, cols)
+  const rows = Array.from(
+    { length: Math.ceil(items.length / columns) },
+    (_, row) => (
+      <Gtk.Box spacing={4}>
+        {items.slice(row * columns, row * columns + columns)}
+      </Gtk.Box>
+    )
+  )
 
-  return <Gtk.Grid rowSpacing={4} columnSpacing={4}
-    ref={(self) => items.forEach(
-      (item, index) =>
-        self.attach(
-          item as Gtk.Widget,
-          index % cols,
-          index / cols,
-          1, 1
-        )
-    )}>
-  </Gtk.Grid>
+  return <Gtk.Box orientation={Gtk.Orientation.VERTICAL} spacing={4}>
+    {rows}
+  </Gtk.Box>
 }

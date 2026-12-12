@@ -20,5 +20,8 @@ export const requestHandler =
         case "quicksettings":
           setQsOpen(!qsOpen.peek())
           break
+        case "settings":
+          app.settings.present()
+          break
       }
   }

@@ -4,7 +4,8 @@
     "lint": "eslint . --fix",
     "types": "gnim types --alias -i Gtk-3.0 -i Gdk-3.0",
     "check": "tsc --noEmit",
-    "dev": "gnim dev src/main.tsx",
+    "dev": "bash scripts/dev.sh",
+    "verify": "bash scripts/verify.sh",
     "build": "meson setup --wipe --prefix \"$(pwd)/dist\" build ; meson install -C build"
   },
   "dependencies": {

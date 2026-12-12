@@ -102,5 +102,9 @@
           inputs.home-manager.nixosModules.home-manager
         ];
       };
+
+      checks.${system} = {
+        shade-vm = pkgs.testers.runNixOSTest (import ./nix/vm-test.nix inputs);
+      };
     };
 }
